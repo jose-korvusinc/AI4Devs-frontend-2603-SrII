@@ -19,13 +19,13 @@ paths:
                   type: string
                   description: First name of the candidate
                   minLength: 2
-                  maxLength: 50
+                  maxLength: 100
                   pattern: '^[a-zA-ZñÑáéíóúÁÉÍÓÚ ]+$'
                 lastName:
                   type: string
                   description: Last name of the candidate
                   minLength: 2
-                  maxLength: 50
+                  maxLength: 100
                   pattern: '^[a-zA-ZñÑáéíóúÁÉÍÓÚ ]+$'
                 email:
                   type: string
@@ -33,8 +33,8 @@ paths:
                   pattern: '^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
                 phone:
                   type: string
-                  description: Phone number of the candidate
-                  pattern: '^\+?\d{1,3}?[- .]?\(?(?:\d{2,3})\)?[- .]?\d\d\d[- .]?\d\d\d\d$'
+                  description: Spanish mobile phone number (9 digits, starting with 6, 7, or 9)
+                  pattern: '^(6|7|9)\d{8}$'
                 address:
                   type: string
                   description: Address of the candidate
@@ -217,6 +217,148 @@ paths:
         '500':
           description: Internal server error
   /candidates/{id}:
+    get:
+      summary: Get candidate by ID
+      description: Retrieves a candidate by ID, including educations, work experiences, resumes, and applications (with nested position and interviews).
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID of the candidate
+      responses:
+        '200':
+          description: Candidate found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  firstName:
+                    type: string
+                  lastName:
+                    type: string
+                  email:
+                    type: string
+                  phone:
+                    type: string
+                    nullable: true
+                  address:
+                    type: string
+                    nullable: true
+                  educations:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        institution:
+                          type: string
+                        title:
+                          type: string
+                        startDate:
+                          type: string
+                          format: date-time
+                        endDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        candidateId:
+                          type: integer
+                  workExperiences:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        company:
+                          type: string
+                        position:
+                          type: string
+                        description:
+                          type: string
+                          nullable: true
+                        startDate:
+                          type: string
+                          format: date-time
+                        endDate:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        candidateId:
+                          type: integer
+                  resumes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        filePath:
+                          type: string
+                        fileType:
+                          type: string
+                        uploadDate:
+                          type: string
+                          format: date-time
+                        candidateId:
+                          type: integer
+                  applications:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        positionId:
+                          type: integer
+                        candidateId:
+                          type: integer
+                        applicationDate:
+                          type: string
+                          format: date-time
+                        currentInterviewStep:
+                          type: integer
+                        notes:
+                          type: string
+                          nullable: true
+                        position:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            title:
+                              type: string
+                        interviews:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              interviewDate:
+                                type: string
+                                format: date-time
+                              interviewStep:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                              notes:
+                                type: string
+                                nullable: true
+                              score:
+                                type: integer
+                                nullable: true
+        '400':
+          description: Invalid ID format
+        '404':
+          description: Candidate not found
+        '500':
+          description: Internal server error
     put:
       summary: Update candidate stage
       description: Updates the interview stage of a specific candidate.
@@ -284,5 +426,58 @@ paths:
           description: Invalid input data
         '404':
           description: Candidate or application not found
+        '500':
+          description: Internal server error
+  /position/{id}/interviewflow:
+    get:
+      summary: Get interview flow by position
+      description: Retrieves the interview flow (steps) configured for a specific position.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: ID of the position
+      responses:
+        '200':
+          description: Interview flow for the position
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  interviewFlow:
+                    type: object
+                    description: Outer wrapper added by the controller around the service response.
+                    properties:
+                      positionName:
+                        type: string
+                        description: Title of the position
+                      interviewFlow:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          description:
+                            type: string
+                            nullable: true
+                          interviewSteps:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                interviewFlowId:
+                                  type: integer
+                                interviewTypeId:
+                                  type: integer
+                                name:
+                                  type: string
+                                orderIndex:
+                                  type: integer
+        '404':
+          description: Position not found
         '500':
           description: Internal server error

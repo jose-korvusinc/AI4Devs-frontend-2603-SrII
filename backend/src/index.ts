@@ -6,6 +6,7 @@ import candidateRoutes from './routes/candidateRoutes';
 import positionRoutes from './routes/positionRoutes';
 import { uploadFile } from './application/services/fileUploadService';
 import cors from 'cors';
+import { setupSwagger } from './swagger';
 
 // Extender la interfaz Request para incluir prisma
 declare global {
@@ -45,6 +46,9 @@ app.post('/upload', uploadFile);
 
 // Route to get candidates by position
 app.use('/position', positionRoutes);
+
+// Swagger UI mounted at /api-docs (raw spec at /api-docs.json)
+setupSwagger(app);
 
 app.use((req, res, next) => {
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
